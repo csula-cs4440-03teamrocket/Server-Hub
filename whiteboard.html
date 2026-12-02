@@ -1,0 +1,179 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>Whiteboard</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+    <style>
+        body {
+            margin: 8px;
+            background: gray;
+            font-family: sans-serif;
+        }
+        #app {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        #sidebar {
+            background: white;
+            width: 90px;
+            flex-shrink: 0;
+            padding: 8px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+        }
+        .tool-button {
+            width: 64px;
+            padding: 8px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            background: #f5f6f8;
+        }
+        .tool-button.selected-tool {
+            border-color: #707780;
+        }
+        .tool-button:hover,
+        .tool-button[aria-expanded="true"] {
+            background: #e9ecef;
+        }
+        .tool-button:focus-visible {
+            outline: 3px solid #0d6efd;
+            outline-offset: 2px;
+        }
+        .tool-button:disabled {
+            opacity: 0.5;
+        }
+        #pen-icon {
+            color: black;
+        }
+        #pen-color,
+        #eraser-width-summary {
+            font-size: 12px;
+        }
+        .tool-menu {
+            min-width: 200px;
+            padding: 12px;
+            border-radius: 10px;
+        }
+        #palette {
+            display: grid;
+            grid-template-columns: repeat(3, 32px);
+            justify-content: center;
+            gap: 10px;
+        }
+        .colorChosen {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border: 1px solid rgba(0, 0, 0, 0.25);
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .colorChosen.active,
+        .colorChosen:focus-visible {
+            outline: 2px solid #212529;
+            outline-offset: 2px;
+        }
+        #size,
+        #eraser-size {
+            width: 100%;
+        }
+        #sidebar > button {
+            width: 100%;
+            padding: 4px;
+            white-space: nowrap;
+        }
+        #board {
+            background: white;
+            cursor: crosshair;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div id="sidebar">
+            <div class="dropend">
+                <button id="pen-tool" class="tool-button" type="button"
+                        data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                        aria-expanded="false" aria-controls="pen-menu"
+                        aria-pressed="true"
+                        aria-label="Pen color: black. Set color and width."
+                        title="Pen color and width" disabled>
+                    <svg id="pen-icon" width="40" height="40" viewBox="0 0 48 48"
+                         aria-hidden="true" focusable="false">
+                        <!-- A vector pen nib, colored by the selected drawing color. -->
+                        <rect x="15" y="6" width="18" height="8" rx="2" fill="#343a40"/>
+                        <path d="M15 14h18l5 12-14 17L10 26z"
+                              fill="currentColor" stroke="#343a40" stroke-width="1.5"
+                              stroke-linejoin="round"/>
+                        <circle cx="24" cy="25" r="3" fill="white"/>
+                        <path d="M24 28v14" stroke="white" stroke-width="2"/>
+                    </svg>
+                    <span>Pen</span>
+                    <span id="pen-color">Black</span>
+                </button>
+                <div id="pen-menu" class="dropdown-menu tool-menu shadow" aria-labelledby="palette-label">
+                    <p id="palette-label" class="small fw-semibold mb-3">CHOOSE A COLOR</p>
+                    <div id="palette" role="group" aria-label="Pen colors"></div>
+                    <hr class="dropdown-divider my-3">
+                    <label for="size" class="small fw-semibold d-block mb-2">
+                        Pen Width: <span id="size-label">5</span>
+                    </label>
+                    <input type="range" id="size" class="form-range"
+                           min="1" max="100" step="1" value="5">
+                </div>
+            </div>
+            <div class="dropend">
+                <button id="eraser" class="tool-button" type="button"
+                        data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                        aria-expanded="false" aria-controls="eraser-menu"
+                        aria-pressed="false" aria-label="Eraser. Set eraser size."
+                        title="Eraser size" disabled>
+                    <svg width="40" height="40" viewBox="0 0 48 48"
+                         aria-hidden="true" focusable="false">
+                        <!-- A small pink-and-gray eraser icon. -->
+                        <g transform="rotate(35 24 24)">
+                            <rect x="14" y="5" width="20" height="38" rx="4"
+                                  fill="#f5adc0" stroke="#343a40" stroke-width="1.5"/>
+                            <path d="M14 22h20v17a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z"
+                                  fill="#e9ecef" stroke="#343a40" stroke-width="1.5"/>
+                        </g>
+                    </svg>
+                    <span>Eraser</span>
+                    <span id="eraser-width-summary">10 px</span>
+                </button>
+                <div id="eraser-menu" class="dropdown-menu tool-menu shadow" aria-labelledby="eraser-settings-label">
+                    <p id="eraser-settings-label" class="small fw-semibold mb-3">ERASER SETTINGS</p>
+                    <label for="eraser-size" class="small fw-semibold d-block mb-2">
+                        Eraser Size: <span id="eraser-size-label">10</span>
+                    </label>
+                    <input type="range" id="eraser-size" class="form-range"
+                           min="1" max="200" step="1" value="10">
+                </div>
+            </div>
+            <button id="clear" type="button" class="btn btn-outline-secondary btn-sm">Clear</button>
+            <button id="insert-image" type="button" class="btn btn-outline-secondary btn-sm">Add Image</button>
+            <input type="file" id="file" accept="image/*" style="display:none">
+        </div>
+        <canvas id="board" width="930" height="500"></canvas>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="py" src="{% static 'whiteboard/whiteboard.py' %}"></script>
+</body>
+</html>
