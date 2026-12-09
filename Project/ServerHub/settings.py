@@ -32,17 +32,27 @@ ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
     'daphne', # added app
+    'channels', # added app
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'channels', # added app
     
-
+    
     'whiteboard', # added from folder
 ]
+
+#manually added from Daphne library to access its asgi for asynchronous web servers and applications.
+ASGI_APPLICATION = 'ServerHub.asgi.application' 
+
+#Set up connection between users
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer'
+    }
+}
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -131,4 +141,3 @@ MAILERS = {
     },
 }
 
-ASGI_APPLICATION = 'ServerHub.asgi.application' #Require an explanation of why this is needed
